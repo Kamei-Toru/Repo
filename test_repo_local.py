@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-# Version: 1.8a
+# Version: 2.0
+# Updated with assistance from ChatGPT.
 """Run the isolated configuration and repository integration suite."""
 import sys
-SCRIPT_VERSION = "1.8a"
+SCRIPT_VERSION = "2.0"
 if __name__ == '__main__' and any(flag in sys.argv[1:] for flag in ('-v', '--version')):
     print(f'test_repo_local.py {SCRIPT_VERSION}')
     raise SystemExit(0)

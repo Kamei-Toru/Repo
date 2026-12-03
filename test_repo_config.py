@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# Version: 1.8a
+# Version: 2.0
+# Created with assistance from ChatGPT.
 """Isolated configuration and runtime tests; no real GitHub or GUI calls."""
 import json
 import sys
@@ -10,7 +11,7 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT_VERSION = "1.8a"
+SCRIPT_VERSION = "2.0"
 
 HERE = Path(__file__).resolve().parent
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -50,7 +51,7 @@ class ConfigurationTests(unittest.TestCase):
         self.home=Path(self.temp.name).resolve()
         self.actual=self.home/'Projects/Repo';self.actual.mkdir(parents=True)
         self.public=self.home/'Repo';self.public.mkdir()
-        for name in ('repo_conf.zsh','repo_term.zsh','repo.py','repo.pl','repo.zsh','repo_shell.zsh'):
+        for name in ('repo_conf.zsh','repo_term.zsh','repo.py','repo.pl','repo.zsh','repo_shell.zsh','gchk.py'):
             shutil.copy2(HERE/name,self.actual/name)
             (self.public/name).symlink_to(self.actual/name)
         self.binary=self.home/'bin';self.binary.mkdir()
@@ -98,7 +99,7 @@ class ConfigurationTests(unittest.TestCase):
         cfg=self.values()
         self.assertEqual(cfg['PROJECTS_DIR'],str(self.home/'Projects'))
         self.assertEqual(cfg['VISIBILITY'],'private')
-        self.assertIn('# Version: 1.8a',(self.actual/'rep.conf').read_text())
+        self.assertIn('# Version: 2.0',(self.actual/'rep.conf').read_text())
         self.assertTrue((self.public/'rep.conf').is_symlink())
         root=self.home/'Work projects'
         self.conf('--dir',root,'--visibility','public','ENGINE=python')
@@ -179,7 +180,7 @@ class ConfigurationTests(unittest.TestCase):
         p=self.shell('repo selected; result=$?; print -r -- "$PWD"; exit $result')
         self.assertEqual(p.stdout.strip(),str(root/'selected'))
         self.assertEqual(self.values()['ENGINE'],'python')
-        self.assertIn('1.8a',self.shell('repo --version').stdout)
+        self.assertIn('2.0',self.shell('repo --version').stdout)
 
     def test_web_focus_controls_and_rf(self):
         self.conf('ENGINE=zsh','USE_GHQ=false','RETURN_TERMINAL=false')
@@ -442,15 +443,17 @@ class ConfigurationTests(unittest.TestCase):
             'repo_shell.zsh': 'zsh', 'repo_term.zsh': 'zsh',
             'repo.zsh': 'zsh', 'repo.pl': 'perl', 'repo.py': 'python3',
             'test_repo_config.py': 'python3', 'test_repo_local.py': 'python3',
+            'gchk.py': 'python3',
         }
         for name, runtime, flag in ((n, r, f) for n, r in scripts.items() for f in ('-v', '--version')):
             with self.subTest(script=name, flag=flag):
+                version = SCRIPT_VERSION
                 result = self.run_command([runtime, HERE/name, flag])
-                self.assertEqual(result.stdout.strip(), name + ' 1.8a')
+                self.assertEqual(result.stdout.strip(), f'{name} {version}')
                 self.assertEqual(result.stderr, '')
-                self.assertIn('# Version: 1.8a', (HERE/name).read_text())
+                self.assertIn(f'# Version: {version}', (HERE/name).read_text())
                 result = self.run_command([HERE/name, flag])
-                self.assertEqual(result.stdout.strip(), name + ' 1.8a')
+                self.assertEqual(result.stdout.strip(), f'{name} {version}')
         self.assertFalse((self.actual/'rep.conf').exists())
         self.assertFalse((self.home/'.zshrc').exists())
         self.assertEqual(self.calls(), [])
@@ -477,10 +480,23 @@ class ConfigurationTests(unittest.TestCase):
             self.assertFalse((self.home/'Projects'/'-skip').exists())
 
     def test_shell_short_version_is_read_only(self):
-        for command in ('repo', 'rz', 'rp', 'ry', 'rf', 'conf'):
+        for command in ('repo', 'rz', 'rp', 'ry', 'rf', 'conf', 'gchk'):
             result = self.shell(command + ' -v')
-            self.assertIn('1.8a', result.stdout)
+            self.assertIn('2.0', result.stdout)
         self.assertFalse((self.actual/'rep.conf').exists())
+        self.assertEqual(self.calls(), [])
+
+    def test_gchk_shell_forwards_arguments_and_exit_status(self):
+        root = self.home / '-work tree'
+        root.mkdir()
+        self.git('-C', root, 'init', '-q')
+        (root / 'new file').write_text('untracked')
+        result = self.shell('gchk --local-only -- "-work tree" && pwd')
+        self.assertIn('"new file"', result.stdout)
+        self.assertEqual(result.stdout.splitlines()[-1], str(self.home))
+        result = self.shell('gchk --local-only --offline', ok=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse((self.actual / 'rep.conf').exists())
         self.assertEqual(self.calls(), [])
 
     def test_em_dash_version_is_not_a_version_option(self):
@@ -495,17 +511,17 @@ class ConfigurationTests(unittest.TestCase):
                 result = subprocess.run([runtime, str(HERE/name), '—version'],
                                         cwd=self.home, env=self.env, input='',
                                         text=True, capture_output=True)
-                self.assertNotEqual(result.stdout.strip(), name + ' 1.8a')
+                self.assertNotEqual(result.stdout.strip(), name + ' 2.0')
         for command in ('repo', 'rz', 'rp', 'ry'):
             result = self.shell(command + ' —version', ok=False, data='')
-            self.assertNotEqual(result.stdout.strip(), 'repo 1.8a')
+            self.assertNotEqual(result.stdout.strip(), 'repo 2.0')
 
     def test_sourcing_shell_with_version_argument_does_not_exit(self):
         result = self.run_command([
             'zsh', '-c', 'source "$1" --version; print -r -- alive; repo --version',
             'test', HERE/'repo_shell.zsh',
         ])
-        self.assertEqual(result.stdout.splitlines(), ['alive', 'repo 1.8a'])
+        self.assertEqual(result.stdout.splitlines(), ['alive', 'repo 2.0'])
         self.assertFalse((self.actual/'rep.conf').exists())
 
     def test_legacy_source_migration_and_numbered_dotfiles_backup(self):
