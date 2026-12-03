@@ -1,4 +1,4 @@
-# Repo — Version 1.8a
+# Repo — Version 2.0
 
 Prepare GitHub repositories, open their remote pages, and enter the first local
 project from zsh. The zsh, Perl, and Python workflows share a validated
@@ -10,10 +10,70 @@ repo frontend backend
 rf
 ```
 
+## Check repository changes with gchk 2.0
+
+`gchk.py` uses Python 3.9 or later and Git. Online comparisons require a Git
+version supporting `git fetch --porcelain` and access to github.com through
+HTTPS or SSH. Python packages and the GitHub CLI are unnecessary for gchk.
+
+```zsh
+gchk --version
+gchk
+gchk --local-only ~/Projects/Repo
+gchk --offline ~/Projects/Repo
+gchk --remote origin --branch main ~/Projects/Repo
+```
+
+The same shell integration that defines `rf` defines `gchk`. Open a new
+Terminal session or reload it with `source ~/.zshrc` after deployment.
+You can also run `python3 ~/Projects/Repo/gchk.py` directly. Supply working-tree roots
+as separate arguments. Quote paths containing spaces and use `--` before
+positional paths beginning with a dash. With no paths, gchk reads
+`PROJECTS_DIR` from the adjacent physical `rep.conf` without executing it.
+The fallback order is `R_PROJECTS` and then `~/Projects`. If the configured
+root yields no targets, or every explicit path is invalid, gchk searches
+`~/Projects`. Discovery includes nested working trees and initialized
+submodules, skips symbolic links, and deduplicates working-tree roots.
+
+The default mode checks local changes and compares the local HEAD with the
+GitHub branch named by the current branch's upstream. Explicit `--remote`
+and `--branch` override the upstream for every target. Detached HEAD requires
+an explicit comparison target. A repository with no local commit can still
+be checked for uncommitted changes.
+
+Online mode fetches only the comparison branch. Its remote-tracking
+reference and Git objects can change. The working tree, staging area, local
+branches, and GitHub remain unchanged. An acquisition record under the Git
+common directory stores the endpoint fingerprint, branch, commit and
+acquisition time. Offline mode accepts a matching record acquired within
+one calendar year, including both endpoints, using the Mac's local timezone.
+An existing reference becomes eligible after a successful gchk fetch.
+`--local-only` and `--offline` disable Git transport. A failed online fetch
+is reported as an unavailable comparison.
+
+Results distinguish uncommitted changes from GitHub differences. A GitHub
+difference compares the two commit snapshots directly, from GitHub to local
+HEAD, including when their histories diverge. Quoted fields preserve
+distinctions between unusual paths, and rename records include both paths.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | At least one target and all requested checks completed |
+| 1 | At least one check completed and at least one error occurred |
+| 2 | An error occurred and no check completed |
+| 3 | Discovery completed without errors and found no targets |
+
+For a checkout already at `~/Projects/Repo`, run the release's
+`deploy_gchk.zsh` next to the supplied update files. It updates the scripts and
+documentation to version 2.0 without creating persistent backups, and adds the gchk link
+when `~/Repo` is an existing separate link directory. Use `--check` to
+preview deployment. The regular installer still manages fresh setups and
+retains its existing backup behavior.
+
 ## Installation
 
-All nine scripts carry a `Version: 1.8a` comment and support `--version` without
-reading configuration, creating directories, or contacting GitHub. For example:
+Repo scripts and shell commands report version 2.0. Version options do not
+read configuration, create directories, or contact GitHub. For example:
 
 ```zsh
 zsh ~/Repo/repo_conf.zsh --version
@@ -44,7 +104,7 @@ source ~/.zshrc
 repo --version
 ```
 
-Expected shell version: `repo 1.8a`.
+Expected shell version: `repo 2.0`.
 
 The installer updates named files individually in `~/Projects/Repo` and creates
 matching links in `~/Repo`. It keeps `.git`, unrelated files, and existing

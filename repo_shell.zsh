@@ -1,13 +1,14 @@
 #!/bin/zsh
-# Version: 1.8a
+# Version: 2.0
+# Updated with assistance from ChatGPT.
 # Sourcing this file must never exit the caller or consume its options.
 if [[ $ZSH_EVAL_CONTEXT != *:file ]] && (( ${argv[(Ie)-v]} || ${argv[(Ie)--version]} )); then
-  print -r -- 'repo_shell.zsh 1.8a'
+  print -r -- 'repo_shell.zsh 2.0'
   exit 0
 fi
 # Repo shell integration. Runtime scripts are invoked through ~/Repo links.
 # Source this file from ~/.zshrc.
-typeset -g REPO_SHELL_VERSION=1.8a
+typeset -g REPO_SHELL_VERSION=2.0
 typeset -g R_HOME=${R_HOME:-$HOME/Repo}
 _repo_load_config() {
   emulate -L zsh
@@ -86,6 +87,12 @@ repo() { _r_call "$@"; }
 rz() { local R_ENGINE=zsh; _r_call "$@"; }
 rp() { local R_ENGINE=perl; _r_call "$@"; }
 ry() { local R_ENGINE=python; _r_call "$@"; }
+gchk() {
+  emulate -L zsh
+  local script="${R_HOME:-$HOME/Repo}/gchk.py"
+  [[ -r $script ]] || { print -ru2 -- "Missing checker: $script. Run repo_install.zsh."; return 1; }
+  command python3 "$script" "$@"
+}
 rf() {
   emulate -L zsh
   local -x R_HOME=${R_HOME:-$HOME/Repo}

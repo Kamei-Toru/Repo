@@ -1,6 +1,7 @@
 #!/bin/zsh
-# Version: 1.8b
-REPO_SCRIPT_VERSION=1.8b
+# Version: 2.0
+# Updated with assistance from ChatGPT.
+REPO_SCRIPT_VERSION=2.0
 if (( ${argv[(Ie)-v]} || ${argv[(Ie)--version]} )); then
   print -r -- "repo_term.zsh $REPO_SCRIPT_VERSION"
   exit 0
@@ -8,7 +9,7 @@ fi
 # Shared terminal activation and verification; called through ~/Repo/repo_term.zsh.
 emulate -LR zsh
 setopt typesetsilent
-REPO_SHELL_VERSION=1.8b
+REPO_SHELL_VERSION=2.0
 
 _term_capture() {
   emulate -L zsh

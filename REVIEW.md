@@ -1,3 +1,81 @@
+# Shell integration and version alignment: 2.0
+
+## Findings and applied fixes
+
+- The interactive shell defined rf but had no gchk command. The same
+  repo_shell.zsh file now defines gchk and forwards every argument and the
+  Python exit status. The command leaves the caller's working directory intact.
+- Existing scripts reported different component versions. All installed
+  scripts and the related assertions now report or expect version 2.0.
+  The configuration file is preserved by the deployment script.
+- The update script now deploys the complete script set as well as README.md
+  and REVIEW.md. It continues to avoid persistent backups.
+
+## Verification
+
+All 36 configuration, installation and shell regression tests passed.
+A temporary checkout with a separate public link directory was deployed
+twice. An interactive zsh session successfully ran gchk --version,
+rf --version and repo --version. Every installed script reported 2.0.
+The shell test covered a path containing a space and starting with a dash,
+exit status propagation, and an unchanged working directory.
+
+The actual checkout passed deployment preflight. Direct deployment to that
+checkout and live GitHub authentication were not performed in this session.
+
+---
+
+# Source review: gchk 2.0
+
+## Findings and applied fixes
+
+| Priority | Finding | Applied fix |
+| --- | --- | --- |
+| High | The existing configuration helper can write settings and create directories even when asked for values. | Read only the literal PROJECTS_DIR setting from the checkout's rep.conf and fall back to R_PROJECTS or ~/Projects. |
+| High | A branch reference alone does not establish when or where its data was acquired. | Store an atomic acquisition record containing the endpoint fingerprint, branch, timestamp and commit. Validate it against the current remote and reference before an offline comparison. |
+| High | Fetch can change additional refs or the FETCH_HEAD file. A subsequent ref lookup can also see a different fetch. | Fetch only the named branch with an explicit ref mapping and use Git's porcelain fetch result as the snapshot. Disable tags, pruning, submodule recursion, maintenance, commit-graph writes and FETCH_HEAD writes. Request verbose porcelain output so up-to-date refs also produce an object ID. |
+| High | Git commands may acquire optional locks or lazily fetch missing objects. | Disable optional locks and lazy fetch. Block Git transport during local discovery, status, diff and offline comparison. |
+| Medium | Whitespace and rename records can be misinterpreted by line-oriented parsing. | Read NUL-delimited status/diff records as bytes and quote the displayed fields. |
+| Medium | A standard installation and an update of an existing checkout have different side effects. | Add gchk.py to the regular installer file list. Provide a separate no-persistent-backup deployment command for existing checkouts, with preflight and in-process rollback for handled errors. |
+| Medium | The version check expected repo_term.zsh 1.8a even though the checkout already contained 1.8b. | Make the version assertions component-specific and cover gchk.py 2.0. Preserve the public version of the original installer and existing runtime commands. |
+
+## Impact on existing usage
+
+The repo, rz, rp, ry and rf commands retain their invocation and behavior.
+The existing installer now includes gchk.py in its explicit file set and
+retains its existing backup and shell setup behavior. The release deployment
+script updates the five release files and, when applicable, adds one public
+gchk.py link. It leaves rep.conf, shell startup files, Git history and unrelated
+project files intact during deployment. Normal gchk runs can update the selected
+remote-tracking ref, Git objects and the acquisition record. gchk uses Git's
+snapshot comparison irrespective of commit ancestry.
+
+## Verification completed
+
+- All 35 tests in test_repo_config.py passed in an isolated copy, including the
+  version checks and existing Repo installation and invocation tests.
+- Python compilation and zsh syntax checks passed. Deployment preflight passed
+  against the existing checkout. Local-only mode read that checkout successfully.
+- Temporary Git fixtures exercised local changes with a newline and space in
+  the path, staged rename with an unstaged edit, invalid option combinations,
+  arguments after --, and fallback discovery after invalid explicit paths.
+- A local transport fixture exercised fresh fetch, up-to-date fetch, snapshot
+  rename reporting, offline cache reuse, missing cache and changed reference
+  rejection. The transport was substituted in the fixture only.
+- Calendar boundary checks covered an ordinary year and February 29. Deployment
+  was exercised twice in a temporary home, including creation of the public link
+  and absence of persistent backup files. The existing checkout remained clean.
+
+## Verification not performed
+
+- Live HTTPS or SSH authentication and fetch against github.com.
+- Actual deployment to the existing checkout, push, commit or GitHub merge.
+- Every discovery permutation under macOS permissions, every submodule and
+  partial-clone configuration, simultaneous external operations on the same ref,
+  and DST transitions in all macOS time zones.
+
+---
+
 # Source review: 1.8a
 
 The review examined configuration parsing and updates, installation, Git URL

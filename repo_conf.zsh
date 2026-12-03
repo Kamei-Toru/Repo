@@ -1,6 +1,7 @@
 #!/bin/zsh
-# Version: 1.8a
-REPO_SCRIPT_VERSION=1.8a
+# Version: 2.0
+# Updated with assistance from ChatGPT.
+REPO_SCRIPT_VERSION=2.0
 if (( ${argv[(Ie)-v]} || ${argv[(Ie)--version]} )); then
   print -r -- "repo_conf.zsh $REPO_SCRIPT_VERSION"
   exit 0

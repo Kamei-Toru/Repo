@@ -1,6 +1,7 @@
 #!/bin/zsh
-# Version: 1.8a
-REPO_SCRIPT_VERSION=1.8a
+# Version: 2.0
+# Created with assistance from ChatGPT.
+REPO_SCRIPT_VERSION=2.0
 if (( ${argv[(Ie)-v]} || ${argv[(Ie)--version]} )); then
   print -r -- "repo_install.zsh $REPO_SCRIPT_VERSION"
   exit 0
@@ -28,8 +29,8 @@ import sys
 import tempfile
 import time
 
-VERSION = '1.8a'
-FILES = ('README.md', 'REVIEW.md', 'repo.zsh', 'repo.pl', 'repo.py', 'repo_shell.zsh',
+VERSION = '2.0'
+FILES = ('README.md', 'REVIEW.md', 'repo.zsh', 'repo.pl', 'repo.py', 'gchk.py', 'repo_shell.zsh',
          'repo_conf.zsh', 'repo_term.zsh', 'repo_install.zsh', 'test_repo_local.py', 'test_repo_config.py')
 source = Path(sys.argv[1])
 home = Path.home()
