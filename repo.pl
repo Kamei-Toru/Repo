@@ -1,9 +1,9 @@
 #!/usr/bin/env perl
-# Version: 2.1
+# Version: 2.1a
 # Updated with assistance from ChatGPT.
 use strict;
 use warnings;
-use constant SCRIPT_VERSION => '2.1';
+use constant SCRIPT_VERSION => '2.1a';
 if (grep { $_ eq '-v' || $_ eq '--version' } @ARGV) {
     print 'repo.pl ' . SCRIPT_VERSION . "\n";
     exit 0;

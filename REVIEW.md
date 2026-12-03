@@ -1,3 +1,15 @@
+# Release 2.1a
+
+Added exact gchk aliases -lo, -off, -up and -um. Arguments after -- remain
+positional, and mode conflicts still return a usage error. Aligned all ten
+installed script versions and the deployment helper with 2.1a.
+
+Verified the version output, all 36 regression tests, and equivalent short
+and long option results using local Git fixtures. Deployment preflight
+passed. The installed checkout was not modified.
+
+---
+
 # Release 2.1
 
 All ten installed scripts and the deployment helper report version 2.1.

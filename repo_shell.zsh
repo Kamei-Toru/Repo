@@ -1,14 +1,14 @@
 #!/bin/zsh
-# Version: 2.1
+# Version: 2.1a
 # Updated with assistance from ChatGPT.
 # Sourcing this file must never exit the caller or consume its options.
 if [[ $ZSH_EVAL_CONTEXT != *:file ]] && (( ${argv[(Ie)-v]} || ${argv[(Ie)--version]} )); then
-  print -r -- 'repo_shell.zsh 2.1'
+  print -r -- 'repo_shell.zsh 2.1a'
   exit 0
 fi
 # Repo shell integration. Runtime scripts are invoked through ~/Repo links.
 # Source this file from ~/.zshrc.
-typeset -g REPO_SHELL_VERSION=2.1
+typeset -g REPO_SHELL_VERSION=2.1a
 typeset -g R_HOME=${R_HOME:-$HOME/Repo}
 _repo_load_config() {
   emulate -L zsh
