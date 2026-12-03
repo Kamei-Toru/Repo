@@ -1,4 +1,4 @@
-# Repo — Version 2.1
+# Repo — Version 2.1a
 
 Prepare GitHub repositories, open their remote pages, and enter the first local
 project from zsh. The zsh, Perl, and Python workflows share a validated
@@ -10,7 +10,7 @@ repo frontend backend
 rf
 ```
 
-## Check repository changes with gchk 2.1
+## Check repository changes with gchk 2.1a
 
 `gchk.py` uses Python 3.9 or later and Git. Online comparisons require a Git
 version supporting `git fetch --porcelain` and access to github.com through
@@ -56,6 +56,17 @@ difference compares the two commit snapshots directly, from GitHub to local
 HEAD, including when their histories diverge. Quoted fields preserve
 distinctions between unusual paths, and rename records include both paths.
 
+### Short mode options
+
+| Short option | Long option |
+| --- | --- |
+| `-lo` | `--local-only` |
+| `-off` | `--offline` |
+| `-up` | `--unpushed` |
+| `-um` | `--unmerged-main` |
+
+For example, run `gchk -lo ~/Projects/Repo` to check local changes.
+
 ### Check all branches
 
 ```zsh
@@ -94,14 +105,14 @@ are reported without stopping other branch checks.
 
 For a checkout already at `~/Projects/Repo`, run the release's
 `deploy_gchk.zsh` next to the supplied update files. It updates the scripts and
-documentation to version 2.1 without creating persistent backups, and adds the gchk link
+documentation to version 2.1a without creating persistent backups, and adds the gchk link
 when `~/Repo` is an existing separate link directory. Use `--check` to
 preview deployment. The regular installer still manages fresh setups and
 retains its existing backup behavior.
 
 ## Installation
 
-Repo scripts and shell commands report version 2.1. Version options do not
+Repo scripts and shell commands report version 2.1a. Version options do not
 read configuration, create directories, or contact GitHub. For example:
 
 ```zsh
@@ -133,7 +144,7 @@ source ~/.zshrc
 repo --version
 ```
 
-Expected shell version: `repo 2.1`.
+Expected shell version: `repo 2.1a`.
 
 The installer updates named files individually in `~/Projects/Repo` and creates
 matching links in `~/Repo`. It keeps `.git`, unrelated files, and existing

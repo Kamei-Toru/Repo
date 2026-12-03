@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Version: 2.1
+# Version: 2.1a
 # Updated with assistance from ChatGPT.
 """Prepare GitHub repositories. All subprocess arguments are passed without a shell."""
 import os
@@ -11,7 +11,7 @@ import sys
 
 os.environ["GH_HOST"] = "github.com"
 
-SCRIPT_VERSION = "2.1"
+SCRIPT_VERSION = "2.1a"
 
 HELP = """repo - Prepare GitHub repositories for local development.
 Settings: ~/Repo/rep.conf (created automatically when missing).

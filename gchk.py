@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Version: 2.1
+# Version: 2.1a
 # Created with assistance from ChatGPT.
 """Report working-tree changes and differences from a GitHub branch."""
 
@@ -432,21 +432,23 @@ def check_branches(root, options):
 def main():
     started = time.time()
     parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)
-    parser.add_argument("-v", "--version", action="version", version="gchk.py 2.1")
+    parser.add_argument("-v", "--version", action="version", version="gchk.py 2.1a")
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--local-only", action="store_true")
-    modes.add_argument("--offline", action="store_true")
+    modes.add_argument("--local-only", action="store_true", help="check local changes only (alias: -lo)")
+    modes.add_argument("--offline", action="store_true", help="compare using saved data (alias: -off)")
     modes.add_argument("--unpushed", action="store_true",
-                       help="check local branches against their GitHub upstreams")
+                       help="check local branches against their GitHub upstreams (alias: -up)")
     modes.add_argument("--unmerged-main", action="store_true",
-                       help="check local and GitHub branches against their respective main")
+                       help="check local and GitHub branches against their respective main (alias: -um)")
     parser.add_argument("--remote")
     parser.add_argument("--branch")
     parser.add_argument("paths", nargs="*")
     # Keep all tokens after '--' positional, including names that look like options.
     args = sys.argv[1:]
     boundary = args.index("--") if "--" in args else len(args)
-    options = parser.parse_intermixed_args(args[:boundary])
+    aliases = {"-lo": "--local-only", "-off": "--offline",
+               "-up": "--unpushed", "-um": "--unmerged-main"}
+    options = parser.parse_intermixed_args([aliases.get(arg, arg) for arg in args[:boundary]])
     options.paths.extend(args[boundary + 1:])
     branch_mode = options.unpushed or options.unmerged_main
     if branch_mode and (options.branch is not None or options.remote == ""):
