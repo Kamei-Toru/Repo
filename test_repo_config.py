@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Version: 2.0
+# Version: 2.1
 # Created with assistance from ChatGPT.
 """Isolated configuration and runtime tests; no real GitHub or GUI calls."""
 import json
@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT_VERSION = "2.0"
+SCRIPT_VERSION = "2.1"
 
 HERE = Path(__file__).resolve().parent
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -99,7 +99,7 @@ class ConfigurationTests(unittest.TestCase):
         cfg=self.values()
         self.assertEqual(cfg['PROJECTS_DIR'],str(self.home/'Projects'))
         self.assertEqual(cfg['VISIBILITY'],'private')
-        self.assertIn('# Version: 2.0',(self.actual/'rep.conf').read_text())
+        self.assertIn('# Version: 2.1',(self.actual/'rep.conf').read_text())
         self.assertTrue((self.public/'rep.conf').is_symlink())
         root=self.home/'Work projects'
         self.conf('--dir',root,'--visibility','public','ENGINE=python')
@@ -180,7 +180,7 @@ class ConfigurationTests(unittest.TestCase):
         p=self.shell('repo selected; result=$?; print -r -- "$PWD"; exit $result')
         self.assertEqual(p.stdout.strip(),str(root/'selected'))
         self.assertEqual(self.values()['ENGINE'],'python')
-        self.assertIn('2.0',self.shell('repo --version').stdout)
+        self.assertIn('2.1',self.shell('repo --version').stdout)
 
     def test_web_focus_controls_and_rf(self):
         self.conf('ENGINE=zsh','USE_GHQ=false','RETURN_TERMINAL=false')
@@ -482,7 +482,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_shell_short_version_is_read_only(self):
         for command in ('repo', 'rz', 'rp', 'ry', 'rf', 'conf', 'gchk'):
             result = self.shell(command + ' -v')
-            self.assertIn('2.0', result.stdout)
+            self.assertIn('2.1', result.stdout)
         self.assertFalse((self.actual/'rep.conf').exists())
         self.assertEqual(self.calls(), [])
 
@@ -511,17 +511,17 @@ class ConfigurationTests(unittest.TestCase):
                 result = subprocess.run([runtime, str(HERE/name), '—version'],
                                         cwd=self.home, env=self.env, input='',
                                         text=True, capture_output=True)
-                self.assertNotEqual(result.stdout.strip(), name + ' 2.0')
+                self.assertNotEqual(result.stdout.strip(), name + ' 2.1')
         for command in ('repo', 'rz', 'rp', 'ry'):
             result = self.shell(command + ' —version', ok=False, data='')
-            self.assertNotEqual(result.stdout.strip(), 'repo 2.0')
+            self.assertNotEqual(result.stdout.strip(), 'repo 2.1')
 
     def test_sourcing_shell_with_version_argument_does_not_exit(self):
         result = self.run_command([
             'zsh', '-c', 'source "$1" --version; print -r -- alive; repo --version',
             'test', HERE/'repo_shell.zsh',
         ])
-        self.assertEqual(result.stdout.splitlines(), ['alive', 'repo 2.0'])
+        self.assertEqual(result.stdout.splitlines(), ['alive', 'repo 2.1'])
         self.assertFalse((self.actual/'rep.conf').exists())
 
     def test_legacy_source_migration_and_numbered_dotfiles_backup(self):

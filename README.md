@@ -1,4 +1,4 @@
-# Repo — Version 2.0
+# Repo — Version 2.1
 
 Prepare GitHub repositories, open their remote pages, and enter the first local
 project from zsh. The zsh, Perl, and Python workflows share a validated
@@ -10,7 +10,7 @@ repo frontend backend
 rf
 ```
 
-## Check repository changes with gchk 2.0
+## Check repository changes with gchk 2.1
 
 `gchk.py` uses Python 3.9 or later and Git. Online comparisons require a Git
 version supporting `git fetch --porcelain` and access to github.com through
@@ -56,6 +56,35 @@ difference compares the two commit snapshots directly, from GitHub to local
 HEAD, including when their histories diverge. Quoted fields preserve
 distinctions between unusual paths, and rename records include both paths.
 
+### Check all branches
+
+```zsh
+gchk --unpushed ~/Projects/Repo
+gchk --unmerged-main ~/Projects/Repo
+gchk --unmerged-main --remote origin ~/Projects/Repo
+```
+
+- `--unpushed` compares each local branch, including main, with the freshly
+  fetched tip of its configured GitHub upstream. It reports net file changes
+  from the merge base to the local tip and reports any uncommitted changes in
+  the current working tree separately. A missing upstream is reported as an
+  incomplete check. Use `--remote` to restrict the check to branches tracking
+  that remote.
+- `--unmerged-main` compares local branches with local main and GitHub
+  branches with main on the same remote. It reports changes introduced on
+  each branch whose resulting file entries still differ from main.
+  Identical entries are omitted even after a squash or cherry-pick.
+  Files with differing changes on both sides are marked `needs review`.
+  The mode checks committed trees only. Use `--remote` to select the GitHub
+  remote while retaining the local check.
+
+The two modes are mutually exclusive and do not switch branches or push.
+They fetch current GitHub branch heads and update their remote-tracking
+refs. Deleted remote branches are omitted from comparisons. Existing
+offline acquisition records are not refreshed by these modes. Missing
+main branches, failed fetches, and histories without a unique merge base
+are reported without stopping other branch checks.
+
 | Exit code | Meaning |
 | --- | --- |
 | 0 | At least one target and all requested checks completed |
@@ -65,14 +94,14 @@ distinctions between unusual paths, and rename records include both paths.
 
 For a checkout already at `~/Projects/Repo`, run the release's
 `deploy_gchk.zsh` next to the supplied update files. It updates the scripts and
-documentation to version 2.0 without creating persistent backups, and adds the gchk link
+documentation to version 2.1 without creating persistent backups, and adds the gchk link
 when `~/Repo` is an existing separate link directory. Use `--check` to
 preview deployment. The regular installer still manages fresh setups and
 retains its existing backup behavior.
 
 ## Installation
 
-Repo scripts and shell commands report version 2.0. Version options do not
+Repo scripts and shell commands report version 2.1. Version options do not
 read configuration, create directories, or contact GitHub. For example:
 
 ```zsh
@@ -104,7 +133,7 @@ source ~/.zshrc
 repo --version
 ```
 
-Expected shell version: `repo 2.0`.
+Expected shell version: `repo 2.1`.
 
 The installer updates named files individually in `~/Projects/Repo` and creates
 matching links in `~/Repo`. It keeps `.git`, unrelated files, and existing

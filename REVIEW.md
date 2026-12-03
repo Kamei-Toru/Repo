@@ -1,3 +1,27 @@
+# Release 2.1
+
+All ten installed scripts and the deployment helper report version 2.1.
+This release includes the unpushed and main-integration comparison modes.
+All 36 regression tests and the local branch-mode fixture passed.
+Deployment preflight passed. The live checkout was not modified.
+
+---
+
+# Branch comparison modes
+
+- Added separate unpushed and main-integration checks without checking out
+  other branches. Remote heads are taken from the current fetch rather than
+  stale remote-tracking refs. Main integration excludes identical file entries
+  and calls out different changes on both sides as needing review.
+- All 36 existing tests passed. Temporary Git repositories covered both new
+  modes, local/remote divergence, a matching file independently changed on
+  main, edits on both sides, missing upstreams, mode conflicts, and the
+  original default, local-only, and offline modes.
+- Deployment preflight passed. Live GitHub access and direct deployment to
+  the actual checkout were not tested in this session.
+
+---
+
 # Shell integration and version alignment: 2.0
 
 ## Findings and applied fixes
