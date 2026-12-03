@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Version: 2.0
+# Version: 2.1
 # Created with assistance from ChatGPT.
 """Report working-tree changes and differences from a GitHub branch."""
 
@@ -199,6 +199,13 @@ def destination(root, options):
         raise ValueError("tracking destination is outside refs/remotes")
     git(root, "check-ref-format", source)
     git(root, "check-ref-format", tracking)
+    url = github_url(root, remote)
+    return remote, branch, source, tracking, url
+
+
+def github_url(root, remote):
+    if not remote or remote.startswith("-"):
+        raise ValueError("invalid remote name")
     url = line(root, "remote", "get-url", "--", remote)
     if re.fullmatch(r"git@github\.com:[^/\s]+/[^/\s]+", url):
         pass
@@ -208,7 +215,7 @@ def destination(root, options):
                 or not re.fullmatch(r"/[^/\s]+/[^/\s]+/?", parsed.path)
                 or parsed.query or parsed.fragment):
             raise ValueError("remote is not a supported github.com URL")
-    return remote, branch, source, tracking, url
+    return url
 
 
 def record_path(root, tracking):
@@ -273,32 +280,166 @@ def compare(root, options, started):
         commit = matches[0]
         save_record(path, {"endpoint": endpoint, "branch": branch,
                            "commit": commit, "acquired": acquired})
-    records = tokens(git(root, "diff", "--no-ext-diff", "--no-textconv",
-                         "--name-status", "-z", "-M", "--ignore-submodules=none",
-                         commit, head, "--"))
-    count = 0
-    for status in records:
-        code = chr(status[0])
-        first = next(records)
-        if code in {"C", "R"}:
-            report(root, "GitHub diff", code, next(records), first)
-        else:
-            report(root, "GitHub diff", code, first)
-        count += 1
+    changes = file_changes(root, commit, head)
+    for code, path, old in changes:
+        report(root, "GitHub diff", code, path, old)
     stamp = datetime.fromtimestamp(acquired, timezone.utc).astimezone().isoformat()
     mode = "saved reference" if options.offline else "fresh fetch"
     print(f"Compared {str(root)!r} {remote!r}/{branch!r} {stamp} "
           f"GitHub={commit} local={head} ({mode})")
-    return count
+    return len(changes)
+
+
+def file_changes(root, base, tip, *, rename=True):
+    records = tokens(git(root, "diff", "--no-ext-diff", "--no-textconv",
+                         "--name-status", "-z", "-M" if rename else "--no-renames",
+                         "--ignore-submodules=none", base, tip, "--"))
+    changes = []
+    for status in records:
+        code = chr(status[0])
+        first = next(records)
+        if code in {"C", "R"}:
+            changes.append((code, next(records), first))
+        else:
+            changes.append((code, first, None))
+    return changes
+
+
+def fetch_heads(root, remote):
+    github_url(root, remote)
+    prefix = f"refs/remotes/{remote}/"
+    git(root, "check-ref-format", prefix + "main")
+    output = git(root, "-c", "fetch.writeCommitGraph=false", "fetch",
+                 "--verbose", "--porcelain", "--no-tags", "--no-prune",
+                 "--no-recurse-submodules", "--no-auto-maintenance",
+                 "--no-write-fetch-head", "--refmap=", "--", remote,
+                 f"+refs/heads/*:{prefix}*", online=True)
+    heads = {}
+    for record in output.splitlines():
+        _, commit, ref = record.rsplit(b" ", 2)
+        if ref.startswith(os.fsencode(prefix)):
+            name = os.fsdecode(ref)[len(prefix):]
+            heads[name] = commit.decode("ascii")
+    return heads
+
+
+def local_heads(root):
+    output = line(root, "for-each-ref",
+                  "--format=%(refname:lstrip=2)%09%(objectname)%09"
+                  "%(upstream:remotename)%09%(upstream:remoteref)", "refs/heads")
+    return [entry.split("\t") for entry in output.splitlines()]
+
+
+def branch_base(root, baseline, tip):
+    bases = line(root, "merge-base", "--all", baseline, tip).splitlines()
+    if len(bases) != 1:
+        raise ValueError("no unique merge base")
+    return bases[0]
+
+
+def check_branches(root, options):
+    """Return successful checks, changes, and branch-level failures."""
+    completed = changes = failures = 0
+    snapshots = {}
+    branches = local_heads(root)
+
+    def remote_heads(remote):
+        if remote not in snapshots:
+            try:
+                snapshots[remote] = fetch_heads(root, remote)
+            except (OSError, ValueError) as exc:
+                snapshots[remote] = exc
+        snapshot = snapshots[remote]
+        if isinstance(snapshot, Exception):
+            raise snapshot
+        return snapshot
+
+    def check(label, baseline, tip):
+        nonlocal completed, changes
+        base = branch_base(root, baseline, tip)
+        candidates = file_changes(root, base, tip)
+        if options.unmerged_main and candidates:
+            # Compare exact tree entries, including removals and mode changes.
+            different = {path for _, path, _ in file_changes(root, baseline, tip, rename=False)}
+            main_edits = {path for _, path, _ in file_changes(root, base, baseline, rename=False)}
+            for code, path, old in candidates:
+                affected = {path} if old is None else {path, old}
+                remaining = affected & different
+                if remaining:
+                    group = label + (" [needs review]" if remaining & main_edits
+                                     else " [not in main]")
+                    report(root, group, code, path, old)
+                    changes += 1
+        else:
+            for code, path, old in candidates:
+                report(root, label, code, path, old)
+                changes += 1
+        completed += 1
+
+    if options.unpushed:
+        for name, tip, remote, upstream in branches:
+            if options.remote is not None and remote != options.remote:
+                continue
+            label = f"Unpushed {name} -> {remote}/{upstream.removeprefix('refs/heads/')}"
+            try:
+                if not remote or not upstream.startswith("refs/heads/"):
+                    raise ValueError("no remote upstream is configured")
+                baseline = remote_heads(remote).get(upstream.removeprefix("refs/heads/"))
+                if baseline is None:
+                    raise ValueError("upstream branch is absent from the remote")
+                check(label, baseline, tip)
+            except (OSError, ValueError) as exc:
+                failures += 1
+                error(root, f"{name}: {exc}")
+    else:
+        local = {name: tip for name, tip, _, _ in branches}
+        groups = [("Local", local)]
+        remotes = [options.remote] if options.remote is not None else line(root, "remote").splitlines()
+        for remote in remotes:
+            try:
+                github_url(root, remote)
+            except (OSError, ValueError) as exc:
+                if options.remote is not None:
+                    failures += 1
+                    error(root, f"{remote}: {exc}")
+                continue
+            try:
+                groups.append((f"Remote {remote}", remote_heads(remote)))
+            except (OSError, ValueError) as exc:
+                failures += 1
+                error(root, f"{remote}: {exc}")
+        for scope, heads in groups:
+            if "main" not in heads:
+                failures += 1
+                error(root, f"{scope}: main is absent")
+                continue
+            if len(heads) == 1:
+                completed += 1
+            for name, tip in heads.items():
+                if name == "main":
+                    continue
+                try:
+                    check(f"{scope} {name} -> main", heads["main"], tip)
+                except (OSError, ValueError) as exc:
+                    failures += 1
+                    error(root, f"{scope} {name}: {exc}")
+    if not completed and not failures:
+        failures = 1
+        error(root, "no eligible branches")
+    return completed, changes, failures
 
 
 def main():
     started = time.time()
     parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)
-    parser.add_argument("-v", "--version", action="version", version="gchk.py 2.0")
+    parser.add_argument("-v", "--version", action="version", version="gchk.py 2.1")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--local-only", action="store_true")
     modes.add_argument("--offline", action="store_true")
+    modes.add_argument("--unpushed", action="store_true",
+                       help="check local branches against their GitHub upstreams")
+    modes.add_argument("--unmerged-main", action="store_true",
+                       help="check local and GitHub branches against their respective main")
     parser.add_argument("--remote")
     parser.add_argument("--branch")
     parser.add_argument("paths", nargs="*")
@@ -307,7 +448,10 @@ def main():
     boundary = args.index("--") if "--" in args else len(args)
     options = parser.parse_intermixed_args(args[:boundary])
     options.paths.extend(args[boundary + 1:])
-    if ((options.remote is None) != (options.branch is None)
+    branch_mode = options.unpushed or options.unmerged_main
+    if branch_mode and (options.branch is not None or options.remote == ""):
+        parser.error("branch modes accept an optional --remote and no --branch")
+    if not branch_mode and ((options.remote is None) != (options.branch is None)
             or options.remote == "" or options.branch == ""
             or (options.local_only and options.remote is not None)):
         parser.error("specify nonempty --remote and --branch together in a comparison mode")
@@ -317,13 +461,24 @@ def main():
     failed = bool(failures)
     completed = changes = 0
     for root in targets:
+        if branch_mode:
+            try:
+                checks, found, issues = check_branches(root, options)
+                completed += checks
+                changes += found
+                failed |= bool(issues)
+            except (OSError, ValueError, StopIteration) as exc:
+                failed = True
+                error(root, f"branch check failed: {exc}")
+            if options.unmerged_main:
+                continue
         try:
             changes += local_changes(root)
             completed += 1
         except (OSError, ValueError, StopIteration) as exc:
             failed = True
             error(root, f"local check failed: {exc}")
-        if not options.local_only:
+        if not options.local_only and not branch_mode:
             try:
                 changes += compare(root, options, started)
                 completed += 1
